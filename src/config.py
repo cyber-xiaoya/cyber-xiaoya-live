@@ -11,6 +11,7 @@ import copy
 import json
 import os
 import pathlib
+import sys
 import threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -22,18 +23,60 @@ _lock = threading.Lock()
 _conf: dict | None = None
 
 
+def _is_placeholder(v: str) -> bool:
+    """示例配置里的占位符（如 "<在这里填你的数字人形象ID>"）不当作真实值迁移。"""
+    v = (v or "").strip()
+    return (not v) or v.startswith("<") or v.startswith("在这里")
+
+
+def _migrate(conf: dict) -> dict:
+    """兼容老配置：2026-11 之前的 config.example.json 把形象/动作放在 vidu 下。
+
+    引擎只读顶层 avatar / action，老用户照着旧示例填的 vidu.avatar_id 会一直报
+    "未配置形象"。这里在内存里把老键上提一次（不回写磁盘，避免动用户文件）；
+    用户之后任何一次保存设置都会自然落成新结构。
+    """
+    vidu = conf.get("vidu")
+    if not isinstance(vidu, dict):
+        return conf
+    old_avatar_id = str(vidu.pop("avatar_id", "") or "").strip()
+    avatar = conf.get("avatar")
+    if not _is_placeholder(old_avatar_id):
+        if not isinstance(avatar, dict):
+            avatar = conf["avatar"] = {}
+        # 顶层字段已存在时保留用户的选择，包括主动清空。
+        if "avatar_id" not in avatar and "image_uri" not in avatar:
+            avatar["avatar_id"] = old_avatar_id
+            print("[config] 已兼容老配置: vidu.avatar_id → avatar.avatar_id", file=sys.stderr)
+
+    old_action = vidu.pop("action", None)
+    if isinstance(old_action, dict):
+        library_id = str(old_action.get("library_id") or "").strip()
+        if not _is_placeholder(library_id) and library_id != "0":
+            action = conf.get("action")
+            if not isinstance(action, dict):
+                action = conf["action"] = {}
+            current_id = str(action.get("library_id") or "").strip()
+            # 老版示例同时带着顶层的默认值 0 和 vidu 下的自定义动作库。
+            if action.get("enabled") is not False and (_is_placeholder(current_id) or current_id == "0"):
+                action.setdefault("enabled", True)
+                action["library_id"] = library_id
+                print("[config] 已兼容老配置: vidu.action.library_id → action.library_id", file=sys.stderr)
+    return conf
+
+
 def load() -> dict:
     global _conf
     with _lock:
         if _conf is None:
-            _conf = json.loads(CONF_PATH.read_text(encoding="utf-8"))
+            _conf = _migrate(json.loads(CONF_PATH.read_text(encoding="utf-8")))
         return _conf
 
 
 def reload() -> dict:
     global _conf
     with _lock:
-        _conf = json.loads(CONF_PATH.read_text(encoding="utf-8"))
+        _conf = _migrate(json.loads(CONF_PATH.read_text(encoding="utf-8")))
         return _conf
 
 
