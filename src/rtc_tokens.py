@@ -1,8 +1,7 @@
 """RTC 鉴权 token 签发(customer_rtc 自备频道时用)。
 
-算法与 Vidu 官方 quickstart(lib/tokens.js)逐字段对齐:
-- ARTC (阿里云)  : token = sha256(appId + appKey + channelId + userId + timestamp)  → 64 位裸 hex
-                   timestamp = 过期 Unix 秒; 客户端可用 authinfo 信封包一层或裸传
+- ARTC (阿里云)  : SHA-256 拼接签名，默认包装为单参入会的 Base64 Token。
+                   timestamp 为过期 Unix 秒。
 - TRTC (腾讯云)  : UserSig (TLS 2.0, hmac-sha256 + zlib + base64 变体)
 - Agora          : 暂不实现(官方 quickstart 自带 JS 版, 需要时再补)
 
@@ -23,9 +22,9 @@ GSLB_DEFAULT = "https://rgslb.rtc.aliyuncs.com"
 # ───────────────────────── ARTC(阿里云 RTC) ─────────────────────────
 
 def artc_token(app_id: str, app_key: str, channel_id: str, user_id: str,
-               timestamp: int) -> str:
+               timestamp: int, nonce: str = "") -> str:
     return hashlib.sha256(
-        f"{app_id}{app_key}{channel_id}{user_id}{timestamp}".encode("utf-8")
+        f"{app_id}{app_key}{channel_id}{user_id}{nonce}{timestamp}".encode("utf-8")
     ).hexdigest()
 
 
@@ -44,35 +43,33 @@ def build_artc_join_envelope(app_id: str, channel_id: str, user_id: str,
 
 
 def artc_authinfo_b64(app_id: str, app_key: str, channel_id: str, user_id: str,
-                      ttl_seconds: int = 24 * 3600, nonce: str = "") -> dict:
-    """阿里 RTC 经典 authInfo(HMAC) —— **Vidu 文档说的「ARTC Base64 Token」就是它**:
-
-        dict1 = {"appid","channelid","nonce","timestamp","userid"}   # 键序是协议的一部分
-        token = hmac_sha256(app_key, json.dumps(dict1)).hexdigest()
-        authInfo = base64(json.dumps(dict1 + {"token": token}))
-
-    timestamp = 过期 Unix 秒。GUID 形态的新版应用(直播+ 实时音视频控制台)用这种。
-    """
+                      ttl_seconds: int = 24 * 3600, nonce: str = "", *,
+                      legacy_hmac: bool = False) -> dict:
+    """生成阿里云单参数入会的 Base64 Token。"""
     ts = int(time.time()) + int(ttl_seconds)
-    dict1 = {"appid": app_id, "channelid": channel_id, "nonce": nonce,
-             "timestamp": ts, "userid": user_id}
-    sig = hmac.new(app_key.encode("utf-8"), json.dumps(dict1).encode("utf-8"),
-                   hashlib.sha256).hexdigest()
-    dict2 = dict(dict1)
-    dict2["token"] = sig
-    return {"token": base64.b64encode(json.dumps(dict2).encode("utf-8")).decode("utf-8"),
+    fields = {"appid": app_id, "channelid": channel_id, "nonce": nonce,
+              "timestamp": ts, "userid": user_id}
+    if legacy_hmac:
+        digest = hmac.new(app_key.encode("utf-8"), json.dumps(fields).encode("utf-8"),
+                          hashlib.sha256).hexdigest()
+    else:
+        digest = artc_token(app_id, app_key, channel_id, user_id, ts, nonce=nonce)
+    fields["token"] = digest
+    return {"token": base64.b64encode(json.dumps(fields).encode("utf-8")).decode("utf-8"),
             "timestamp": ts, "shape": "authinfo_b64"}
 
 
 def sign_artc(app_id: str, app_key: str, channel_id: str, user_id: str,
               ttl_seconds: int = 24 * 3600, token_shape: str = "authinfo_b64") -> dict:
     """token_shape:
-    - authinfo_b64  HMAC authInfo(Base64 Token) —— 默认, 新版应用/Vidu customer_rtc 用
+    - authinfo_b64  SHA-256 + Base64 Token（默认，供自备 ARTC 入会）
+    - hmac_b64      保留显式选择的旧 HMAC 签名方式
     - concat_json   sha256 裸 hex 包 authinfo JSON 信封(官方 quickstart 默认, 老 RTC 3.0 应用)
     - raw           sha256 裸 hex
     """
     if token_shape in ("", None, "authinfo_b64", "hmac_b64"):
-        return artc_authinfo_b64(app_id, app_key, channel_id, user_id, ttl_seconds)
+        return artc_authinfo_b64(app_id, app_key, channel_id, user_id, ttl_seconds,
+                                 legacy_hmac=token_shape == "hmac_b64")
     ts = int(time.time()) + int(ttl_seconds)
     raw = artc_token(app_id, app_key, channel_id, user_id, ts)
     token = build_artc_join_envelope(app_id, channel_id, user_id, raw, ts) \

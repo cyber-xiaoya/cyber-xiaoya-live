@@ -68,13 +68,21 @@ def t_tokens():
           hashlib.sha256(f"appkeychuid{sig['timestamp']}".encode()).hexdigest())
     raw = rtc_tokens.sign_artc("app", "key", "ch", "uid", 60, "raw")
     check("sign_artc raw 返回裸 hex", len(raw["token"]) == 64)
-    b64 = rtc_tokens.sign_artc("app", "key", "ch", "uid", 60, "authinfo_b64")
+    b64 = rtc_tokens.sign_artc("app", "key", "ch", "uid", 60)
     obj = json.loads(base64.b64decode(b64["token"]))
+    check("默认 ARTC Token 为 Base64", b64["shape"] == "authinfo_b64")
     check("authinfo_b64 字段齐", set(obj) == {"appid", "channelid", "nonce", "timestamp", "token", "userid"})
-    d1 = {"appid": "app", "channelid": "ch", "nonce": "", "timestamp": obj["timestamp"], "userid": "uid"}
-    want = hmac.new(b"key", json.dumps(d1).encode(), hashlib.sha256).hexdigest()
-    check("authinfo_b64 HMAC 复核", obj["token"] == want, obj["token"][:24])
-    check("sign_artc 默认 = HMAC Base64", rtc_tokens.sign_artc("a", "k", "c", "u")["shape"] == "authinfo_b64")
+    check("authinfo_b64 使用拼接 SHA-256 签名",
+          obj["token"] == hashlib.sha256(f"appkeychuid{obj['timestamp']}".encode()).hexdigest())
+    with_nonce = rtc_tokens.artc_authinfo_b64("app", "key", "ch", "uid", 60, nonce="fixture")
+    obj = json.loads(base64.b64decode(with_nonce["token"]))
+    check("ARTC 签名包含 nonce",
+          obj["token"] == hashlib.sha256(f"appkeychuidfixture{obj['timestamp']}".encode()).hexdigest())
+    legacy = rtc_tokens.sign_artc("app", "key", "ch", "uid", 60, "hmac_b64")
+    fields = json.loads(base64.b64decode(legacy["token"]))
+    signature = fields.pop("token")
+    want = hmac.new(b"key", json.dumps(fields).encode(), hashlib.sha256).hexdigest()
+    check("显式 hmac_b64 保留旧签名", signature == want)
     usig = rtc_tokens.trtc_usersig("1600161190", "secret", "uid1", 3600)
     # 变体 base64 还原 → zlib → json → 重算 hmac
     b = usig.replace("*", "+").replace("-", "/").replace("_", "=")
