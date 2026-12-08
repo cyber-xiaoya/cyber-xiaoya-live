@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from . import config as appconf
 from .tts import audio as tts_audio
-from .tts import build as build_tts
+from .tts import provider_name as tts_provider
 from .tts import voices as tts_voices
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -29,7 +29,6 @@ AUDIO_DIR = ROOT / "koubo" / "audio"
 
 router = APIRouter()
 ENGINE = None
-TTS = None                     # 由 tts.build() 按 tts.provider 决定(OmniVoice / mac say)
 _TTS_LOCK = asyncio.Lock()
 _PLAY_TASK: asyncio.Task | None = None
 _TTS_TASK: asyncio.Task | None = None
@@ -181,15 +180,10 @@ def _renumber(st: dict) -> None:
 
 
 # ── TTS ──────────────────────────────────────────────────────────────────────
-def _tts():
-    global TTS
-    if TTS is None:
-        TTS = build_tts(appconf.load().get("tts") or {})
-    return TTS
-
-
 def _preset() -> dict:
-    c = (appconf.load().get("tts") or {})
+    c = appconf.load().get("tts") or {}
+    if tts_provider(c) != "omnivoice":
+        return ENGINE._voice_preset()
     voices = tts_voices(c)
     name = c.get("voice") or "tw-xiaoya"
     if name not in voices:
@@ -209,18 +203,17 @@ async def _do_tts(seg: dict) -> dict:
     text = (seg.get("text") or "").strip()
     if not text:
         raise RuntimeError("该段没有文本")
+    if ENGINE is None:
+        raise RuntimeError("口播工作台尚未初始化语音引擎")
     AUDIO_DIR.mkdir(parents=True, exist_ok=True)
     n = len(seg.get("takes") or []) + 1
     name = f"koubo_{seg['id']}_v{n}.wav"
     dst = AUDIO_DIR / name
     async with _TTS_LOCK:
-        loop = asyncio.get_running_loop()
-        wav_path = await loop.run_in_executor(None, _tts()._predict_sync, text, _preset())
-        dst.write_bytes(pathlib.Path(wav_path).read_bytes())
-        try:
-            pathlib.Path(wav_path).unlink(missing_ok=True)
-        except Exception:
-            pass
+        pcm = await ENGINE.tts.synth_pcm(text, _preset())
+        if not pcm:
+            raise RuntimeError("语音引擎未返回音频")
+        dst.write_bytes(tts_audio.wav_bytes(pcm))
     take = {"file": name, "dur": round(_wav_dur(dst), 2), "ts": time.time()}
     seg.setdefault("takes", []).append(take)
     seg["selected"] = len(seg["takes"]) - 1
