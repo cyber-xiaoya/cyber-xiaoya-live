@@ -91,9 +91,11 @@
 ### 2.1 Vidu 账号、形象、动作库
 
 1. 注册 <https://platform.vidu.cn>，充值（按 1 积分/秒计费，余额 <45 积分开不了场）
-2. 在控制台创建一个**形象**（上传一张正脸照或一段视频），记下它的 **avatar_id**
-3. （可选）建一个**动作库**，往里加动作，记下 **library_id**；不建就填 `0` 用平台默认库
-4. 在「API Key」页面生成 key，形如 `vda_xxx`
+2. 在「API Key」页面生成 `vda_xxx`，按第 3 节填入 `vidu.api_key`，再按第 4 节启动桥并打开舞台页。
+3. 在舞台页打开 **⚙ 设置 → 资产库（形象）→「⬆ 传图建形象」**，上传一张不超过 20 MB 的单人正脸图。等资产处理成功后点「启用」，舞台页会把该资产的 ID 写入 `avatar.avatar_id`。之后再点「开始连线」。
+4. （可选）建一个**动作库**，往里加动作，记下 **library_id**；不建就填 `0` 用平台默认库。
+
+已有形象时，请使用当前 API Key 所属账号的[直播形象资产 ID](https://platform.vidu.cn/vidu-stream/doc/image-upload)。如果收到 `avatar_id not found`，先在舞台页资产库确认该形象存在且处理成功。也可以在 `avatar.image_uri` 填一张公网可访问的单人图片地址，直接用图片连线。
 
 ### 2.2 LLM API Key
 
@@ -258,7 +260,8 @@ copy config.example.json config.json
 | 字段 | 填什么 |
 |---|---|
 | `vidu.api_key` | 你的 `vda_...` |
-| `avatar.avatar_id` | 你上传的形象 ID（有 `image_uri` 就用那个） |
+| `avatar.avatar_id` | 从舞台页资产库启用时自动填写。已有直播形象资产也可以手动填写 ID |
+| `avatar.image_uri` | 可选，填公网图片地址直接连线。和 `avatar.avatar_id` 二选一 |
 | `action.library_id` | 动作库 ID；不建就填 `"0"` |
 | `rtc.mode` | `managed`（平台托管，推荐）或 `customer`（自备 RTC，要填 `rtc.artc.*`） |
 | `llm.key_file` | 存 key 的文本文件路径 |
