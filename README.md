@@ -1,14 +1,7 @@
 # 赛博小雅直播版 · 组件版数字人（Vidu s2）
 
-> 🍎 **Mac / Apple Silicon 用户请先看这里** —— 本仓库的 `main` 分支是 **Windows 版**（TTS 走 WSL2 + OmniVoice）。
-> macOS 适配（MLX 本机语音 / `say` 离线 / `edge-tts` 在线 / siliconflow 可克隆 + Mac 一键启动）在 **`mac` 分支**，
-> 尚未合并进 `main`（试合并无冲突，缺 Windows 侧回归），原因与清单见 [issue #6](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues/6)。
-> ✍️ **这一段代码由社区贡献者 [@innocent123](https://github.com/innocent123) 提交**（PR #4，M4 Pro / 24G 实测），感谢！
->
-> ```bash
-> git clone -b mac https://github.com/cyber-xiaoya/cyber-xiaoya-live.git
-> # 然后看分支里的 README-MAC.md
-> ```
+> 🍎 **Mac / Apple Silicon** 用户请看 [macOS 启动指南](README-MAC.md)。
+> macOS 适配由社区贡献者 [@innocent123](https://github.com/innocent123) 提交，在 M4 Pro / 24G 上实测。感谢贡献！见 [PR #4](https://github.com/cyber-xiaoya/cyber-xiaoya-live/pull/4) 和 [PR #7](https://github.com/cyber-xiaoya/cyber-xiaoya-live/pull/7)。
 
 > **本项目永久免费开源。** 唯一官方来源：https://github.com/cyber-xiaoya/cyber-xiaoya-live
 > 任何付费售卖、代下载、代部署均未经授权，欢迎举报（举报：提 [Issue](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues) 或在本项目官方群里 @我）。
@@ -400,7 +393,7 @@ Vidu 侧封盘可能要几分钟到几十分钟；页面「↻ 拉取录播」�
 | 贡献者 | 贡献内容 | 落地位置 |
 |---|---|---|
 | [**@PyGuy2**](https://github.com/PyGuy2) | **开源版的主要共建者**：仓库初始化与脱敏（人设换通用模板、去掉个人路径）、把「从零跑起来」写全的 README、`tools/douyin_relay.py` 抖音弹幕转发器、舞台页动作组精简为 10 条随机示例、补齐 `assets/` 演示素材与舞台页截图、补发 `tools/omnivoice/` 的 `demo_flashinfer.py` + `start_server.sh`（解决安装者报缺文件）、`.gitattributes` 固定 `.sh/.py` 为 LF、同步 2026-11-02 私有库功能（固定编排 / 贵宾 / 会员欢迎 / 统计面板 / 动作优先级） | **main ✅** · 17 次提交 |
-| [**@innocent123**](https://github.com/innocent123) | **macOS（Apple Silicon）适配**：新增 4 个 TTS provider（`say` 系统离线 / `edge-tts` 免费在线 / `siliconflow` CosyVoice2 可克隆 / `mlx` 本机 OmniVoice）、`tts.provider` 热切换与统一工厂、Mac 一键启动脚本 + `README-MAC.md`、wss 信令直连（修 macOS 跟随系统代理时的 `python-socks` 报错）、修正 `config.example.json` 里 `avatar.avatar_id` 的位置 | **`mac` 分支 ✅** · PR [#4](https://github.com/cyber-xiaoya/cyber-xiaoya-live/pull/4)，作者在 M4 Pro / 24G 实测 · **main 暂未包含** |
+| [**@innocent123**](https://github.com/innocent123) | **macOS（Apple Silicon）适配**：新增 4 个 TTS provider（`say` 系统离线 / `edge-tts` 免费在线 / `siliconflow` CosyVoice2 可克隆 / `mlx` 本机 OmniVoice）、`tts.provider` 热切换与统一工厂、Mac 一键启动脚本 + `README-MAC.md`、wss 信令直连（修 macOS 跟随系统代理时的 `python-socks` 报错）、修正 `config.example.json` 里 `avatar.avatar_id` 的位置 | **`main`** · PR [#4](https://github.com/cyber-xiaoya/cyber-xiaoya-live/pull/4) / [#7](https://github.com/cyber-xiaoya/cyber-xiaoya-live/pull/7)，贡献者曾在 M4 Pro / 24G 实测 |
 | [**@014-code**](https://github.com/014-code) | **两个关键 bug 定位**：① customer + trtc 模式下观看端 AppID 误读 `rtc.artc.app_id`（[#1](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues/1)）；② `conn_init` 失败后已连接的 WebSocket 没有关闭、连接泄漏（[#2](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues/2)） | **main ✅** 已修复（#1 在 `engine.py` 里改用 `trtc.sdk_app_id`；#2 在失败路径关闭连接） |
 | [**@huangyangke**](https://github.com/huangyangke) | **产品建议**：用 JEV 之类的模型区分「观众在点动作」还是「纯闲聊」，减少误判（[#5](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues/5)） | **尚未实现** · issue [#5](https://github.com/cyber-xiaoya/cyber-xiaoya-live/issues/5) 开着，欢迎一起做 |
 

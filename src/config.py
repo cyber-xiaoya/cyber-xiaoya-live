@@ -39,23 +39,29 @@ def _migrate(conf: dict) -> dict:
     vidu = conf.get("vidu")
     if not isinstance(vidu, dict):
         return conf
+    old_avatar_id = str(vidu.pop("avatar_id", "") or "").strip()
     avatar = conf.get("avatar")
-    if not isinstance(avatar, dict):
-        avatar = conf.setdefault("avatar", {})
-    if not (str(avatar.get("avatar_id") or "").strip()
-            or str(avatar.get("image_uri") or "").strip()):
-        old = str(vidu.get("avatar_id") or "").strip()
-        if not _is_placeholder(old):
-            avatar["avatar_id"] = old
+    if not _is_placeholder(old_avatar_id):
+        if not isinstance(avatar, dict):
+            avatar = conf["avatar"] = {}
+        # 顶层字段已存在时保留用户的选择，包括主动清空。
+        if "avatar_id" not in avatar and "image_uri" not in avatar:
+            avatar["avatar_id"] = old_avatar_id
             print("[config] 已兼容老配置: vidu.avatar_id → avatar.avatar_id", file=sys.stderr)
-    if conf.get("action") is None:
-        old_act = vidu.get("action")
-        if isinstance(old_act, dict):
-            lib = str(old_act.get("library_id") or "").strip()
-            if not _is_placeholder(lib) and lib != "0":
-                conf["action"] = {"enabled": True, "library_id": lib}
-                print(f"[config] 已兼容老配置: vidu.action → action "
-                      f"(library_id={lib})", file=sys.stderr)
+
+    old_action = vidu.pop("action", None)
+    if isinstance(old_action, dict):
+        library_id = str(old_action.get("library_id") or "").strip()
+        if not _is_placeholder(library_id) and library_id != "0":
+            action = conf.get("action")
+            if not isinstance(action, dict):
+                action = conf["action"] = {}
+            current_id = str(action.get("library_id") or "").strip()
+            # 老版示例同时带着顶层的默认值 0 和 vidu 下的自定义动作库。
+            if action.get("enabled") is not False and (_is_placeholder(current_id) or current_id == "0"):
+                action.setdefault("enabled", True)
+                action["library_id"] = library_id
+                print("[config] 已兼容老配置: vidu.action.library_id → action.library_id", file=sys.stderr)
     return conf
 
 

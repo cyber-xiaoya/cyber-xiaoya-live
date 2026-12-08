@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import ssl
+import sys
 import time
 
 import websockets
@@ -47,25 +49,19 @@ TYPE_PROMPT_OPERATION_ERR = 14    # 参考图错误(成功才走 12)
 RETRYABLE_CODES = {"NOT_READY"}
 
 
-def _ws_proxy():
-    """wss 信令的代理策略(websockets.connect 的 proxy 参数)。
+def _ws_proxy() -> str | bool | None:
+    """macOS 默认直连 Vidu，其余系统保留 websockets 的自动代理行为。
 
-    默认 **强制直连**(None): Vidu 是国内服务, 且 macOS 上 websockets 会读到
-    **系统级代理**(Clash 等, 127.0.0.1:7897 之类), 走 SOCKS 还要求装 python-socks ——
-    用户实测报错 "connecting through a SOCKS proxy requires python-socks" 就是它。
-    而且国内流量绕道海外节点又慢又容易触发风控, 直连才是对的。
-
-    特殊网络环境(如海外用户)需要走代理时, 设环境变量 VIDU_WS_PROXY:
-      VIDU_WS_PROXY=system   → 跟随系统/环境变量代理(需要 python-socks)
-      VIDU_WS_PROXY=socks5://127.0.0.1:7897 → 显式指定代理地址
+    VIDU_WS_PROXY 可设为 direct、system 或代理地址。SOCKS 代理需要 python-socks。
     """
-    import os
-    v = (os.environ.get("VIDU_WS_PROXY") or "").strip().lower()
-    if v == "system":
+    value = os.environ.get("VIDU_WS_PROXY", "").strip()
+    if value.lower() == "direct":
+        return None
+    if value.lower() == "system":
         return True
-    if v and v != "direct":
-        return os.environ["VIDU_WS_PROXY"]
-    return None
+    if value:
+        return value
+    return None if sys.platform == "darwin" else True
 
 
 def envelope(t: int, live_id: str, payload: dict, conn_id: str, seq: int) -> dict:

@@ -45,11 +45,12 @@ uv pip install --python .venv/bin/python mlx-audio
 | 字段 | 说明 |
 |---|---|
 | `vidu.api_key` | Vidu 平台的密钥（数字人连线计费，按秒扣积分） |
-| `avatar.avatar_id` | 数字人形象 ID（在 Vidu 平台用一张照片创建；本项目也可调 `src/vidu/client.py` 的 `create_avatar` 自动创建） |
+| `avatar.avatar_id` | 已有直播形象资产时填写 ID。首次可以留空，启动后在舞台页资产库创建并启用形象 |
+| `avatar.image_uri` | 可选，填公网图片地址直接连线。和 `avatar.avatar_id` 二选一 |
 | `llm.api_key` | LLM 平台密钥（如 DeepSeek） |
 | `tts.provider` | 填 `"mlx"` = 本机合成（推荐）；`"say"` = 系统音色兜底 |
 
-改完保存，重新双击启动脚本即可。
+改完保存，重新双击启动脚本。首次创建形象时，打开舞台页的 **⚙ 设置 → 资产库（形象）→「⬆ 传图建形象」**，上传一张不超过 20 MB 的单人正脸图。等资产处理成功后点「启用」，再开始连线。
 
 ### 本地语音（MLX）说明
 
