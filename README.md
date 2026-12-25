@@ -112,8 +112,8 @@ ffmpeg -version
 
 ### 2.4 TTS —— 这一步最容易卡住
 
-> 🍎 **Mac 用户不要照这一节做**：你不需要 WSL2 + OmniVoice。请切到 `mac` 分支，
-> 用 `README-MAC.md` 里的方案（`say` / `edge-tts` / `mlx` / `siliconflow` 四选一，`tts.provider` 热切换）。
+> 🍎 **Mac 用户不要照这一节做**：你不需要 WSL2 + OmniVoice。留在 `main` 分支，
+> 按 `README-MAC.md` 里的方案（`say` / `edge-tts` / `mlx` / `siliconflow` 四选一，`tts.provider` 热切换）。
 
 
 项目**只认 OmniVoice**（`tts.engine = "omnivoice"`），因为要支持"克隆音色 + 直播中热切音色"。
@@ -381,12 +381,12 @@ Vidu 侧封盘可能要几分钟到几十分钟；页面「↻ 拉取录播」�
 ## 🤝 参与共建 · 贡献者
 
 这个项目**从第一天就是靠社区一起变好的**。下面这些改动不是作者一个人写的：
-有的已经跑在直播里，有的合并到 `mac` 分支还没进 `main`，有的还只是提议 —— 都列出来，状态写清楚。
+有的已经跑在直播里，有的已经合并进 `main`（如 macOS 适配），有的还只是提议 —— 都列出来，状态写清楚。
 
 
-> ⚠️ **分支现状（重要）**：`main` 分支**不含** macOS 适配（`src/tts/` 只有 Omnivoice）。
-> Mac / Apple Silicon 用户请 `git checkout mac`（含 `say` / `edge-tts` / `siliconflow` / `mlx` 四个 provider），
-> 详见分支里的 `README-MAC.md`。两套分支的功能差异见下表「状态」列。
+> ✅ **macOS 适配已在 `main`**：`main` 分支已包含 macOS 适配（`say` / `edge-tts` / `siliconflow` / `mlx` 四个 provider）。
+> Mac / Apple Silicon 用户请直接使用 `main` 分支，详见 `README-MAC.md`。
+> 旧的 `mac` 分支仅作历史保留，不再更新。
 
 ### 社区贡献（谁做了什么）
 
@@ -417,7 +417,7 @@ Vidu 侧封盘可能要几分钟到几十分钟；页面「↻ 拉取录播」�
 ① 先用 5 分钟看一遍 Issue 列表，避免重复
 ② 小改动（文档、一行 bugfix）→ 直接提 PR 到 main
 ③ 大改动（新 provider、新平台、目录结构调整）→ 先开 Issue 说方案，避免白写
-④ macOS 相关改动 → PR 到 mac 分支（那套适配还没合并进 main，详见 README-MAC.md）
+④ macOS 相关改动 → PR 到 main 分支（macOS 适配已合并进 main，详见 README-MAC.md）
 ⑤ 代码风格：跟着现有文件走，不引入新的重型依赖（这个项目刻意保持轻）
 ```
 
@@ -434,6 +434,7 @@ Vidu 侧封盘可能要几分钟到几十分钟；页面「↻ 拉取录播」�
 - 🤝 新增「参与共建 · 贡献者」章节：列出已合并的社区贡献（macOS 适配 / 两个关键 bug / 产品建议），
   并列了 7 个可以一起做的方向（平台适配、TTS provider、动作库、弹幕平台、文档翻译、人设模板、问题反馈）
 - 明确 PR 路径：小改动直接提 `main`，macOS 相关提 `mac`，大改动先开 Issue 说方案
+  （历史记录：此后 macOS 适配已合并进 `main`，新的 macOS 改动请提 `main`）
 
 ### 2026-11-02
 
